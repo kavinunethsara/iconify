@@ -29,6 +29,9 @@
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QGraphicsBlurEffect>
+#include <QGraphicsPixmapItem>
+#include <QGraphicsScene>
 #include <QPainter>
 #include <QPainterPath>
 #include <QTextStream>
@@ -568,6 +571,31 @@ void Decoration::updateButtonsGeometry()
 }
 
 //________________________________________________________________
+QPixmap blurPixmap(const QPixmap &source, double radius)
+{
+    if (radius <= 0)
+        return source;
+
+    QGraphicsScene scene{};
+    QGraphicsPixmapItem item(source);
+
+    QGraphicsBlurEffect *blurEffect = new QGraphicsBlurEffect;
+    blurEffect->setBlurRadius(radius);
+    item.setGraphicsEffect(blurEffect);
+
+    scene.addItem(&item);
+
+    QPixmap result(source.size());
+    result.fill(Qt::transparent);
+
+    QPainter painter(&result);
+    scene.render(&painter);
+    painter.end();
+
+    return result;
+}
+
+//________________________________________________________________
 void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
 {
     // TODO: optimize based on repaintRegion
@@ -575,8 +603,11 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
 
     // Icon as background
     painter->save();
-    const auto icon = window()->icon();
-    const auto pixmap = icon.pixmap({static_cast<int>(size().width()) * 2, static_cast<int>(size().width()) * 2});
+    if (!m_hasIcon) {
+        m_icon = window()->icon();
+        m_hasIcon = true;
+    }
+    const auto pixmap = m_icon.pixmap({static_cast<int>(size().width()) * 2, static_cast<int>(size().width()) * 2});
 
     QPainterPath clipPath{};
     if (s->isAlphaChannelSupported() && !window()->isMaximized()) {
@@ -588,9 +619,11 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
     auto topLeft = rect().topLeft();
     topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
     topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
-    painter->setBrush(titleBarColor());
+    auto backColor = titleBarColor();
+    backColor.setAlpha(255);
+    painter->setBrush(backColor); // Solid background for when icons have alpha
     painter->drawRect(rect());
-    painter->drawPixmap(topLeft, pixmap);
+    painter->drawPixmap(topLeft, blurPixmap(pixmap, 20));
 
     painter->restore();
 
@@ -644,7 +677,7 @@ QPainterPath getRoundedRectTopOnly(const QRectF &rect, int radius)
 {
     QPainterPath path;
 
-    // Start from top-left corner after the rounded section
+    // Top Left
     path.moveTo(rect.left() + radius, rect.top());
 
     // Top edge
@@ -667,6 +700,40 @@ QPainterPath getRoundedRectTopOnly(const QRectF &rect, int radius)
 
     path.closeSubpath();
     return path;
+}
+
+//________________________________________________________________
+void drawEdgeGradient(QPainter *painter, const QColor &color, const QRectF &rect, const float radius, bool mirrored = false, const int borderWidth = 1)
+{
+    painter->save();
+
+    QColor transparentColor = color;
+    transparentColor.setAlpha(0); // To prevent whitenning when using QColor::transparent
+
+    QLinearGradient gradient(mirrored ? rect.topLeft() : rect.topRight(), mirrored ? rect.bottomRight() : rect.bottomLeft());
+    gradient.setColorAt(0.0, color);
+    gradient.setColorAt(0.2, color);
+    gradient.setColorAt(0.21, transparentColor);
+    gradient.setColorAt(0.25, transparentColor);
+    gradient.setColorAt(0.26, color);
+    gradient.setColorAt(0.3, color);
+    gradient.setColorAt(0.3, transparentColor);
+    gradient.setColorAt(0.35, transparentColor);
+    gradient.setColorAt(0.36, color);
+    gradient.setColorAt(0.4, transparentColor);
+    gradient.setColorAt(1.0, transparentColor);
+
+    QPainterPath path{};
+    path.addRoundedRect(rect, radius, radius);
+
+    QPen pen(gradient, borderWidth);
+    pen.setStyle(Qt::SolidLine);
+
+    painter->setPen(pen);
+    painter->setBrush(Qt::NoBrush);
+    painter->drawPath(path);
+
+    painter->restore();
 }
 
 //________________________________________________________________
@@ -722,12 +789,17 @@ void Decoration::paintTitleBar(QPainter *painter, const QRectF &repaintRegion)
 
         painter->setBrush(backBrush);
         drawThe(rect);
-
         painter->setBrush(frontBrush);
         drawThe(rect);
     }
 
     painter->restore();
+
+    // draw decorative elements
+    const auto width = borderTop() * 2 - 4;
+    const auto radius = (isMaximized() || !settings()->isAlphaChannelSupported()) ? 0 : m_scaledCornerRadius - 1;
+    drawEdgeGradient(painter, fontColor(), {2, 2, width, width}, radius, true); // Left
+    drawEdgeGradient(painter, fontColor(), {size().width() - width - 2, 2, width, width}, radius); // Right
 
     // draw caption
     painter->setFont(settings()->font());

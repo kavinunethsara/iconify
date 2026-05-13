@@ -131,6 +131,9 @@ private:
 
     //*frame corner radius, scaled according to DPI
     qreal m_scaledCornerRadius = 3;
+
+    QIcon m_icon;
+    bool m_hasIcon = false;
 };
 
 bool Decoration::hasBorders() const
