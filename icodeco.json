@@ -8,7 +8,7 @@
             "org.kde.kdecoration3"
         ]
     },
-    "X-KDE-ConfigModule": "kcm_icodeco",
+    "X-KDE-ConfigModule": "kcm_icodecodecoration",
     "org.kde.kdecoration3": {
         "blur": false,
         "recommendedBorderSize": "None"
