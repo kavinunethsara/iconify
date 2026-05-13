@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "breeze.h"
+#include "../breeze.h"
 #include "ui_breezeexceptiondialog.h"
 
 #include <QCheckBox>

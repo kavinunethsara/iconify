@@ -34,7 +34,7 @@
 #include <QTextStream>
 #include <QTimer>
 
-K_PLUGIN_FACTORY_WITH_JSON(BreezeDecoFactory, "breeze.json", registerPlugin<Breeze::Decoration>(); registerPlugin<Breeze::Button>();)
+K_PLUGIN_FACTORY_WITH_JSON(BreezeDecoFactory, "icodeco.json", registerPlugin<Breeze::Decoration>(); registerPlugin<Breeze::Button>();)
 
 namespace
 {
@@ -159,11 +159,14 @@ QColor Decoration::titleBarColor() const
     if (hideTitleBar()) {
         return window()->color(ColorGroup::Inactive, ColorRole::TitleBar);
     } else if (m_animation->state() == QAbstractAnimation::Running) {
-        return KColorUtils::mix(window()->color(ColorGroup::Inactive, ColorRole::TitleBar),
-                                window()->color(ColorGroup::Active, ColorRole::TitleBar),
-                                m_opacity);
+        auto color =
+            KColorUtils::mix(window()->color(ColorGroup::Inactive, ColorRole::TitleBar), window()->color(ColorGroup::Active, ColorRole::TitleBar), m_opacity);
+        // color.setAlpha(100);
+        return color;
     } else {
-        return window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar);
+        auto color = window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar);
+        // color.setAlpha(100);
+        return color;
     }
 }
 
@@ -610,6 +613,7 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
             painter->restore();
         }
     }
+    painter->restore();
 }
 
 //________________________________________________________________

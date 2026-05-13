@@ -1,3 +1,4 @@
+cmake_minimum_required(VERSION 3.15 FATAL_ERROR)
 project(icodeco)
 
 # Based on https://github.com/kupiqu/SierraBreezeEnhanced/blob/master/CMakeLists.txt
@@ -5,8 +6,6 @@ project(icodeco)
 
 set(PROJECT_VERSION "1.0.0")
 set(PROJECT_VERSION_MAJOR 0)
-
-cmake_minimum_required(VERSION 3.5.0 FATAL_ERROR)
 
 include(WriteBasicConfigVersionFile)
 include(FeatureSummary)
@@ -35,6 +34,7 @@ include(KDEClangFormat)
 # include(GtkUpdateIconCache)
 
 find_package(KDecoration3 REQUIRED)
+set(BREEZE_KDECORATION_PLUGIN_ID "org.kde.icodeco")
 
 if(NOT WIN32 AND NOT APPLE)
   find_package(KF6KCMUtils ${KF6_MIN_VERSION})
@@ -54,27 +54,7 @@ find_package(
   KF6 ${KF6_MIN_VERSION} REQUIRED COMPONENTS IconThemes CoreAddons GuiAddons
                                              ConfigWidgets WindowSystem I18n)
 find_package(Qt${QT_MAJOR_VERSION} ${QT_MIN_VERSION} CONFIG REQUIRED
-             COMPONENTS Widgets DBus)
-find_package(Qt6 REQUIRED COMPONENTS Core5Compat GuiPrivate)
-
-# XCB
-find_package(XCB COMPONENTS XCB)
-set_package_properties(
-  XCB PROPERTIES
-  DESCRIPTION "X protocol C-language Binding"icodeco
-  URL "https://xcb.freedesktop.org/"
-  TYPE OPTIONAL
-  PURPOSE "Required to pass style properties to native Windows on X11 Platform")
-
-if(UNIX AND NOT APPLE)
-
-  set(BREEZE_HAVE_X11 ${XCB_XCB_FOUND})
-
-else()
-
-  set(BREEZE_HAVE_X11 FALSE)
-
-endif()
+             COMPONENTS Core Gui Widgets DBus)
 
 # ################ configuration #################
 configure_file(config-breeze.h.cmake
@@ -86,8 +66,12 @@ add_subdirectory(libicodecocommon)
 # ################ newt target #################
 # plugin classes
 set(icodeco_SRCS
-    breezebutton.cpp breezedecoration.cpp breezeexceptionlist.cpp
-    breezesettingsprovider.cpp breezesizegrip.cpp)
+    breezebutton.cpp
+    breezedecoration.cpp
+    breezesettingsprovider.cpp
+    breezeexceptionlist.cpp
+    libicodecocommon/breezeboxshadowrenderer.cpp
+)
 
 kconfig_add_kcfg_files(icodeco_SRCS breezesettings.kcfgc)
 
@@ -111,29 +95,33 @@ add_library(
   ${icodeco_SRCS} ${icodeco_config_SRCS}
   ${icodeco_config_PART_FORMS_HEADERS})
 
+set_target_properties(icodeco PROPERTIES
+    OUTPUT_NAME org.kde.icodeco
+)
+
 target_link_libraries(
   icodeco
-  PUBLIC Qt6::Core Qt6::Gui Qt6::DBus Qt6::Core5Compat
-  PRIVATE icodecocommon6
-          KDecoration3::KDecoration
-          KF6::IconThemes
-          KF6::ConfigCore
-          KF6::CoreAddons
-          KF6::ConfigWidgets
-          KF6::GuiAddons
-          KF6::I18n
-          KF6::KCMUtils
-          KF6::WindowSystem)
-
-if(BREEZE_HAVE_X11)
-  target_link_libraries(icodeco PUBLIC Qt6::GuiPrivate XCB::XCB)
-endif()
+  PUBLIC Qt6::Core Qt6::Gui Qt6::DBus
+  PRIVATE
+        icodecocommon6
+        Qt6::DBus
+        KF6::CoreAddons
+        KF6::ConfigGui
+        KF6::ConfigCore
+        KF6::KCMUtils
+        KF6::WindowSystem
+        KF6::GuiAddons
+        KF6::I18n
+        KF6::IconThemes
+        KDecoration3::KDecoration
+        KF6::ColorScheme
+)
 
 install(TARGETS icodeco
         DESTINATION ${KDE_INSTALL_PLUGINDIR}/${KDECORATION_PLUGIN_DIR})
 # install(FILES config/icodecoconfig.desktop DESTINATION
 # ${SERVICES_INSTALL_DIR})
-kcmutils_generate_desktop_file(icodeco)
+#kcmutils_generate_desktop_file(icodeco)
 
 # install(TARGETS breezedecoration DESTINATION
 # ${PLUGIN_INSTALL_DIR}/org.kde.kdecoration2) install(FILES

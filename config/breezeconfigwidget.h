@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "breeze.h"
+#include "../breeze.h"
 #include "breezeexceptionlistwidget.h"
 #include "breezesettings.h"
 #include "ui_breezeconfigurationui.h"

@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Description": "Breeze window decoration modified to use window icon as background",
+        "EnabledByDefault": true,
+        "Name": "IcoDeco",
+        "Id": "org.kde.icodeco",
+        "ServiceTypes": [
+            "org.kde.kdecoration3"
+        ]
+    },
+    "X-KDE-ConfigModule": "kcm_icodeco",
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None"
+    }
+}
