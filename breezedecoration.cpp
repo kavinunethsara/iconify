@@ -161,11 +161,11 @@ QColor Decoration::titleBarColor() const
     } else if (m_animation->state() == QAbstractAnimation::Running) {
         auto color =
             KColorUtils::mix(window()->color(ColorGroup::Inactive, ColorRole::TitleBar), window()->color(ColorGroup::Active, ColorRole::TitleBar), m_opacity);
-        // color.setAlpha(100);
+        color.setAlpha(100);
         return color;
     } else {
         auto color = window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::TitleBar);
-        // color.setAlpha(100);
+        color.setAlpha(100);
         return color;
     }
 }
@@ -572,13 +572,37 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
 {
     // TODO: optimize based on repaintRegion
     auto s = settings();
+
+    // Icon as background
+    painter->save();
+    const auto icon = window()->icon();
+    const auto pixmap = icon.pixmap({static_cast<int>(size().width()) * 2, static_cast<int>(size().width()) * 2});
+
+    QPainterPath clipPath{};
+    if (s->isAlphaChannelSupported() && !window()->isMaximized()) {
+        clipPath.addRoundedRect(rect(), m_scaledCornerRadius, m_scaledCornerRadius);
+    } else {
+        clipPath.addRect(rect());
+    }
+    painter->setClipPath(clipPath);
+    auto topLeft = rect().topLeft();
+    topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
+    topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
+    painter->setBrush(titleBarColor());
+    painter->drawRect(rect());
+    painter->drawPixmap(topLeft, pixmap);
+
+    painter->restore();
+
     // paint background
     if (!window()->isShaded()) {
         painter->fillRect(rect(), Qt::transparent);
         painter->save();
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(Qt::NoPen);
-        painter->setBrush(window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::Frame));
+        auto color = window()->color(window()->isActive() ? ColorGroup::Active : ColorGroup::Inactive, ColorRole::Frame);
+        color.setAlpha(100);
+        painter->setBrush(color);
 
         // clip away the top part
         if (!hideTitleBar()) {
@@ -613,7 +637,36 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
             painter->restore();
         }
     }
-    painter->restore();
+}
+
+//________________________________________________________________
+QPainterPath getRoundedRectTopOnly(const QRectF &rect, int radius)
+{
+    QPainterPath path;
+
+    // Start from top-left corner after the rounded section
+    path.moveTo(rect.left() + radius, rect.top());
+
+    // Top edge
+    path.lineTo(rect.right() - radius, rect.top());
+
+    // Top-right corner (rounded)
+    path.arcTo(rect.right() - radius * 2, rect.top(), radius * 2, radius * 2, 90, -90);
+
+    // Right edge
+    path.lineTo(rect.right(), rect.bottom());
+
+    // Bottom-right corner (sharp)
+    path.lineTo(rect.left(), rect.bottom());
+
+    // Bottom-left corner (sharp)
+    path.lineTo(rect.left(), rect.top() + radius);
+
+    // Top-left corner (rounded)
+    path.arcTo(rect.left(), rect.top(), radius * 2, radius * 2, 180, -90);
+
+    path.closeSubpath();
+    return path;
 }
 
 //________________________________________________________________
@@ -661,9 +714,10 @@ void Decoration::paintTitleBar(QPainter *painter, const QRectF &repaintRegion)
         painter->setClipRect(rect, Qt::IntersectClip);
 
         auto drawThe = [this, painter](const QRectF &r) {
-            painter->drawRoundedRect(r, m_scaledCornerRadius, m_scaledCornerRadius);
-            // remove the rounding on the bottom
-            painter->drawRect(QRectF(r.bottomLeft() - QPointF(0, m_scaledCornerRadius), r.bottomRight()));
+            painter->drawPath(getRoundedRectTopOnly(r, m_scaledCornerRadius));
+            // painter->drawRoundedRect(r, m_scaledCornerRadius, m_scaledCornerRadius);
+            // // remove the rounding on the bottom
+            // painter->drawRect(QRectF(r.bottomLeft() - QPointF(0, m_scaledCornerRadius), r.bottomRight()));
         };
 
         painter->setBrush(backBrush);
