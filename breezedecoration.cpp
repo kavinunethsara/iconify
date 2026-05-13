@@ -603,12 +603,6 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
 
     // Icon as background
     painter->save();
-    if (!m_hasIcon) {
-        m_icon = window()->icon();
-        m_hasIcon = true;
-    }
-    const auto pixmap = m_icon.pixmap({static_cast<int>(size().width()) * 2, static_cast<int>(size().width()) * 2});
-
     QPainterPath clipPath{};
     if (s->isAlphaChannelSupported() && !window()->isMaximized()) {
         clipPath.addRoundedRect(rect(), m_scaledCornerRadius, m_scaledCornerRadius);
@@ -616,14 +610,22 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
         clipPath.addRect(rect());
     }
     painter->setClipPath(clipPath);
-    auto topLeft = rect().topLeft();
-    topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
-    topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
     auto backColor = titleBarColor();
     backColor.setAlpha(255);
     painter->setBrush(backColor); // Solid background for when icons have alpha
     painter->drawRect(rect());
-    painter->drawPixmap(topLeft, blurPixmap(pixmap, 20));
+
+    if (!m_hasIcon) {
+        m_icon = window()->icon();
+        m_hasIcon = true;
+    }
+    auto pixmap = m_icon.pixmap({static_cast<int>(size().width()) * 2, static_cast<int>(size().width()) * 2});
+
+    auto topLeft = rect().topLeft();
+    topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
+    topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
+    pixmap = blurPixmap(pixmap, m_internalSettings->blurAmount());
+    painter->drawPixmap(topLeft, pixmap);
 
     painter->restore();
 
@@ -796,10 +798,12 @@ void Decoration::paintTitleBar(QPainter *painter, const QRectF &repaintRegion)
     painter->restore();
 
     // draw decorative elements
-    const auto width = borderTop() * 2 - 4;
-    const auto radius = (isMaximized() || !settings()->isAlphaChannelSupported()) ? 0 : m_scaledCornerRadius - 1;
-    drawEdgeGradient(painter, fontColor(), {2, 2, width, width}, radius, true); // Left
-    drawEdgeGradient(painter, fontColor(), {size().width() - width - 2, 2, width, width}, radius); // Right
+    if (m_internalSettings->drawAdditionalDecorations()) {
+        const auto width = borderTop() * 2 - 4;
+        const auto radius = (isMaximized() || !settings()->isAlphaChannelSupported()) ? 0 : m_scaledCornerRadius - 1;
+        drawEdgeGradient(painter, fontColor(), {2, 2, width, width}, radius, true); // Left
+        drawEdgeGradient(painter, fontColor(), {size().width() - width - 2, 2, width, width}, radius); // Right
+    }
 
     // draw caption
     painter->setFont(settings()->font());

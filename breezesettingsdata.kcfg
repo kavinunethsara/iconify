@@ -82,6 +82,14 @@
     <entry name="DrawBackgroundGradient" type="Bool">
       <default>false</default>
     </entry>
+    <!-- Icon blur amount -->
+    <entry name="BlurAmount" type="Int">
+      <default>20</default>
+    </entry>
+    <!-- Corner decorators -->
+    <entry name="DrawAdditionalDecorations" type="Bool">
+      <default>true</default>
+    </entry>
     <!-- hide title bar -->
     <entry name="HideTitleBar" type="Bool">
       <default>false</default>

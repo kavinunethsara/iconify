@@ -36,6 +36,8 @@ ConfigWidget::ConfigWidget(QObject *parent, const KPluginMetaData &data, const Q
     connect(m_ui.drawBorderOnMaximizedWindows, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
     connect(m_ui.drawBackgroundGradient, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
     connect(m_ui.roundedCorners, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
+    connect(m_ui.drawAdditionalDecorations, &QAbstractButton::clicked, this, &ConfigWidget::updateChanged);
+    connect(m_ui.blurAmount, SIGNAL(valueChanged(int)), SLOT(updateChanged()));
 
     // track shadows changes
     connect(m_ui.shadowSize, SIGNAL(currentIndexChanged(int)), SLOT(updateChanged()));
@@ -63,6 +65,8 @@ void ConfigWidget::load()
     m_ui.drawBorderOnMaximizedWindows->setChecked(m_internalSettings->drawBorderOnMaximizedWindows());
     m_ui.outlineCloseButton->setChecked(m_internalSettings->outlineCloseButton());
     m_ui.drawBackgroundGradient->setChecked(m_internalSettings->drawBackgroundGradient());
+    m_ui.drawAdditionalDecorations->setChecked(m_internalSettings->drawAdditionalDecorations());
+    m_ui.blurAmount->setValue(m_internalSettings->blurAmount());
     m_ui.roundedCorners->setChecked(m_internalSettings->roundedCorners());
 
     // load shadows
@@ -97,6 +101,8 @@ void ConfigWidget::save()
     m_internalSettings->setOutlineCloseButton(m_ui.outlineCloseButton->isChecked());
     m_internalSettings->setDrawBorderOnMaximizedWindows(m_ui.drawBorderOnMaximizedWindows->isChecked());
     m_internalSettings->setDrawBackgroundGradient(m_ui.drawBackgroundGradient->isChecked());
+    m_internalSettings->setDrawAdditionalDecorations(m_ui.drawAdditionalDecorations->isChecked());
+    m_internalSettings->setBlurAmount(m_ui.blurAmount->value());
     m_internalSettings->setRoundedCorners(m_ui.roundedCorners->isChecked());
 
     m_internalSettings->setShadowSize(m_ui.shadowSize->currentIndex());
@@ -142,6 +148,8 @@ void ConfigWidget::defaults()
     m_ui.outlineCloseButton->setChecked(m_internalSettings->outlineCloseButton());
     m_ui.drawBorderOnMaximizedWindows->setChecked(m_internalSettings->drawBorderOnMaximizedWindows());
     m_ui.drawBackgroundGradient->setChecked(m_internalSettings->drawBackgroundGradient());
+    m_ui.drawAdditionalDecorations->setChecked(m_internalSettings->drawAdditionalDecorations());
+    m_ui.blurAmount->setValue(m_internalSettings->blurAmount());
     m_ui.roundedCorners->setChecked(m_internalSettings->roundedCorners());
 
     m_ui.shadowSize->setCurrentIndex(m_internalSettings->shadowSize());
@@ -170,6 +178,10 @@ void ConfigWidget::updateChanged()
     } else if (m_ui.drawBorderOnMaximizedWindows->isChecked() != m_internalSettings->drawBorderOnMaximizedWindows()) {
         modified = true;
     } else if (m_ui.drawBackgroundGradient->isChecked() != m_internalSettings->drawBackgroundGradient()) {
+        modified = true;
+    } else if (m_ui.drawAdditionalDecorations->isChecked() != m_internalSettings->drawAdditionalDecorations()) {
+        modified = true;
+    } else if (m_ui.blurAmount->value() != m_internalSettings->blurAmount()) {
         modified = true;
     } else if (m_ui.roundedCorners->isChecked() != m_internalSettings->roundedCorners()) {
         modified = true;
