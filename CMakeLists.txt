@@ -60,9 +60,6 @@ find_package(Qt${QT_MAJOR_VERSION} ${QT_MIN_VERSION} CONFIG REQUIRED
 configure_file(config-breeze.h.cmake
                ${CMAKE_CURRENT_BINARY_DIR}/config-breeze.h)
 
-# ################ includes #################
-add_subdirectory(libicodecocommon)
-
 # ################ newt target #################
 # plugin classes
 set(icodeco_SRCS
@@ -70,7 +67,7 @@ set(icodeco_SRCS
     breezedecoration.cpp
     breezesettingsprovider.cpp
     breezeexceptionlist.cpp
-    libicodecocommon/breezeboxshadowrenderer.cpp
+    breezeboxshadowrenderer.cpp
 )
 
 kconfig_add_kcfg_files(icodeco_SRCS breezesettings.kcfgc)
@@ -103,7 +100,6 @@ target_link_libraries(
   icodeco
   PUBLIC Qt6::Core Qt6::Gui Qt6::DBus
   PRIVATE
-        icodecocommon6
         Qt6::DBus
         KF6::CoreAddons
         KF6::ConfigGui
