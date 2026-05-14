@@ -619,12 +619,21 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
         m_icon = window()->icon();
         m_hasIcon = true;
     }
-    auto pixmap = m_icon.pixmap({static_cast<int>(size().width()) * 2, static_cast<int>(size().width()) * 2});
 
+    const auto width = size().width() > size().height() ? size().width() : size().height();
+
+    if (width > m_pixmapSize.width()) {
+        // Cache the image with twice the size to allow scaling
+        m_pixmap = m_icon.pixmap({static_cast<int>(width) * 4, static_cast<int>(width) * 4});
+        m_pixmapSize = {width * 2, width * 2};
+        m_pixmap = blurPixmap(m_pixmap, m_internalSettings->blurAmount());
+    }
+
+    const auto pixmap = m_pixmap.scaled({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
+    ;
     auto topLeft = rect().topLeft();
     topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
     topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
-    pixmap = blurPixmap(pixmap, m_internalSettings->blurAmount());
     painter->drawPixmap(topLeft, pixmap);
 
     painter->restore();

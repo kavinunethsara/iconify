@@ -134,6 +134,9 @@ private:
 
     QIcon m_icon;
     bool m_hasIcon = false;
+
+    QPixmap m_pixmap;
+    QSize m_pixmapSize = {0, 0};
 };
 
 bool Decoration::hasBorders() const
