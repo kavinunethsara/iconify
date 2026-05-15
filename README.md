@@ -5,6 +5,8 @@ A fork of Breeze window decoration for KDE, modified to use blurred window icon 
 Most code here is copies from https://invent.kde.org/plasma/breeze/-/tree/master/kdecoration
 CMakeLists code and this README was adopted from https://github.com/kupiqu/SierraBreezeEnhanced/
 
+> This is still a WIP. While it currently does work, It's extremely heavy performance wise.
+
 **Compatible with Plasma 6.3 and later only**
 
 ## Screenshots
