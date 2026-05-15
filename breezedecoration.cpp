@@ -37,6 +37,7 @@
 #include <QPainterPath>
 #include <QScreen>
 #include <QTextStream>
+#include <QThread>
 #include <QTimer>
 
 K_PLUGIN_FACTORY_WITH_JSON(BreezeDecoFactory, "icodeco.json", registerPlugin<Breeze::Decoration>(); registerPlugin<Breeze::Button>();)
@@ -577,47 +578,38 @@ void Decoration::updateButtonsGeometry()
 }
 
 //________________________________________________________________
-QPixmap blurPixmap(const QPixmap &source, double radius)
-{
-    if (radius <= 0)
-        return source;
-
-    QGraphicsScene scene{};
-    QGraphicsPixmapItem item(source);
-
-    QGraphicsBlurEffect *blurEffect = new QGraphicsBlurEffect;
-    blurEffect->setBlurRadius(radius);
-    item.setGraphicsEffect(blurEffect);
-
-    scene.addItem(&item);
-
-    QPixmap result(source.size());
-    result.fill(Qt::transparent);
-
-    QPainter painter(&result);
-    scene.render(&painter);
-    painter.end();
-
-    return result;
-}
-//________________________________________________________________
 void Decoration::generateImageBackground()
 {
-    if (!m_internalSettings->hideIconBackground() && m_pixmapSize.width() == 0) {
-        if (!m_hasIcon) {
-            m_icon = window()->icon();
-            m_hasIcon = true;
-        }
-
-        QScreen *screen = QGuiApplication::primaryScreen();
-        auto const size = screen->availableSize();
-        const auto width = size.width() > size.height() ? size.width() : size.height();
-
-        // Cache the image with twice the size to allow scaling
-        m_pixmap = m_icon.pixmap({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
-        m_pixmapSize = {width * 2, width * 2};
-        m_pixmap = blurPixmap(m_pixmap, m_internalSettings->blurAmount());
+    if (m_internalSettings->hideIconBackground() || m_pixmapSize.width() != 0)
+        return;
+    if (!m_hasIcon) {
+        m_icon = window()->icon();
+        m_hasIcon = true;
     }
+
+    QScreen *screen = QGuiApplication::primaryScreen();
+    auto const size = screen->availableSize();
+    const auto width = size.width() > size.height() ? size.width() : size.height();
+
+    // Render the icon on another thread.
+    // This way, apps will load and transform faster at the cost of a delaying painting the background
+    QThread *thread = new QThread();
+    ImageGenerationWorker *worker = new ImageGenerationWorker(m_icon, static_cast<int>(width) * 2, m_internalSettings->blurAmount());
+    worker->moveToThread(thread);
+    connect(thread, &QThread::started, worker, &ImageGenerationWorker::process);
+    connect(worker, &ImageGenerationWorker::finished, thread, &QThread::quit);
+    connect(worker, &ImageGenerationWorker::finished, this, &Decoration::setImageBackground);
+    connect(worker, &ImageGenerationWorker::finished, worker, &ImageGenerationWorker::deleteLater);
+    connect(thread, &QThread::finished, thread, &QThread::deleteLater);
+    thread->start();
+}
+
+//________________________________________________________________
+void Decoration::setImageBackground(QPixmap image, int width)
+{
+    m_pixmap = image;
+    m_pixmapSize = {width, width};
+    update();
 }
 
 //________________________________________________________________
@@ -642,14 +634,16 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
 
     if (!m_internalSettings->hideIconBackground() && !hideTitleBar()) {
         generateImageBackground();
-        const auto width = size().width() > size().height() ? size().width() : size().height();
-        const auto pixmap = m_pixmap.scaled({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
+        if (m_pixmapSize.width() != 0) {
+            const auto width = size().width() > size().height() ? size().width() : size().height();
+            const auto pixmap = m_pixmap.scaled({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
 
-        auto topLeft = rect().topLeft();
-        topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
-        topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
+            auto topLeft = rect().topLeft();
+            topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
+            topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
 
-        painter->drawPixmap(topLeft, pixmap);
+            painter->drawPixmap(topLeft, pixmap);
+        }
     }
 
     painter->restore();
@@ -1021,6 +1015,49 @@ void Decoration::updateScale()
     setScaledCornerRadius();
     recalculateBorders();
 }
+
+//________________________________________________________________
+QPixmap blurPixmap(const QPixmap &source, double radius)
+{
+    if (radius <= 0)
+        return source;
+
+    QGraphicsScene scene{};
+    QGraphicsPixmapItem item(source);
+
+    QGraphicsBlurEffect *blurEffect = new QGraphicsBlurEffect;
+    blurEffect->setBlurRadius(radius);
+    item.setGraphicsEffect(blurEffect);
+
+    scene.addItem(&item);
+
+    QPixmap result(source.size());
+    result.fill(Qt::transparent);
+
+    QPainter painter(&result);
+    scene.render(&painter);
+    painter.end();
+
+    return result;
+}
+
+ImageGenerationWorker::ImageGenerationWorker(QIcon icon, int size, int blurAmount)
+    : m_icon(icon)
+    , m_width(size)
+    , m_blurAmount(blurAmount)
+{
+}
+ImageGenerationWorker::~ImageGenerationWorker()
+{
+}
+
+void ImageGenerationWorker::process()
+{
+    auto pixmap = m_icon.pixmap({m_width, m_width});
+    pixmap = blurPixmap(pixmap, m_blurAmount);
+    emit finished(pixmap, m_width);
+}
+
 } // namespace
 
 #include "breezedecoration.moc"

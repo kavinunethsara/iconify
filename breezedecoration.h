@@ -26,6 +26,25 @@ class DecorationButtonGroup;
 
 namespace Breeze
 {
+
+// Worker for generating icon pixmap off the main thread
+class ImageGenerationWorker : public QObject
+{
+    Q_OBJECT
+public:
+    ImageGenerationWorker(QIcon icon, int width, int blurAmount);
+    ~ImageGenerationWorker();
+public Q_SLOTS:
+    void process();
+Q_SIGNALS:
+    void finished(QPixmap image, int width);
+
+private:
+    QIcon m_icon;
+    int m_width;
+    int m_blurAmount;
+};
+
 class Decoration : public KDecoration3::Decoration
 {
     Q_OBJECT
@@ -90,6 +109,7 @@ public Q_SLOTS:
 private Q_SLOTS:
     void reconfigure();
     void generateImageBackground();
+    void setImageBackground(QPixmap image, int width);
     void recalculateBorders();
     void updateButtonsGeometry();
     void updateButtonsGeometryDelayed();
