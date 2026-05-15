@@ -89,6 +89,7 @@ public Q_SLOTS:
 
 private Q_SLOTS:
     void reconfigure();
+    void generateImageBackground();
     void recalculateBorders();
     void updateButtonsGeometry();
     void updateButtonsGeometryDelayed();

@@ -53,6 +53,10 @@
       </choices>
       <default>BorderNone</default>
     </entry>
+    <!-- hide background icon -->
+    <entry name="HideIconBackground" type="Bool">
+      <default>false</default>
+    </entry>
     <!-- title alignment -->
     <entry name="TitleAlignment" type="Enum">
       <choices>

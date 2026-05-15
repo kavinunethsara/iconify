@@ -217,6 +217,8 @@ bool Decoration::init()
 
     reconfigure();
     updateTitleBar();
+    generateImageBackground();
+
     auto s = settings();
     connect(s.get(), &KDecoration3::DecorationSettings::borderSizeChanged, this, &Decoration::recalculateBorders);
 
@@ -248,6 +250,8 @@ bool Decoration::init()
     connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateTitleBar);
     connect(window(), &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &Decoration::updateTitleBar);
     connect(window(), &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::updateTitleBar);
+    connect(window(), &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::generateImageBackground);
+    connect(window(), &KDecoration3::DecoratedWindow::heightChanged, this, &Decoration::generateImageBackground);
     connect(window(), &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::updateTitleBar);
     connect(window(), &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::setOpaque);
 
@@ -594,6 +598,25 @@ QPixmap blurPixmap(const QPixmap &source, double radius)
 
     return result;
 }
+//________________________________________________________________
+void Decoration::generateImageBackground()
+{
+    if (!m_internalSettings->hideIconBackground()) {
+        if (!m_hasIcon) {
+            m_icon = window()->icon();
+            m_hasIcon = true;
+        }
+
+        const auto width = size().width() > size().height() ? size().width() : size().height();
+
+        if (width > m_pixmapSize.width()) {
+            // Cache the image with twice the size to allow scaling
+            m_pixmap = m_icon.pixmap({static_cast<int>(width) * 4, static_cast<int>(width) * 4});
+            m_pixmapSize = {width * 2, width * 2};
+            m_pixmap = blurPixmap(m_pixmap, m_internalSettings->blurAmount());
+        }
+    }
+}
 
 //________________________________________________________________
 void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
@@ -615,26 +638,16 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
     painter->setBrush(backColor); // Solid background for when icons have alpha
     painter->drawRect(rect());
 
-    if (!m_hasIcon) {
-        m_icon = window()->icon();
-        m_hasIcon = true;
+    if (!m_internalSettings->hideIconBackground()) {
+        const auto width = size().width() > size().height() ? size().width() : size().height();
+        const auto pixmap = m_pixmap.scaled({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
+
+        auto topLeft = rect().topLeft();
+        topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
+        topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
+
+        painter->drawPixmap(topLeft, pixmap);
     }
-
-    const auto width = size().width() > size().height() ? size().width() : size().height();
-
-    if (width > m_pixmapSize.width()) {
-        // Cache the image with twice the size to allow scaling
-        m_pixmap = m_icon.pixmap({static_cast<int>(width) * 4, static_cast<int>(width) * 4});
-        m_pixmapSize = {width * 2, width * 2};
-        m_pixmap = blurPixmap(m_pixmap, m_internalSettings->blurAmount());
-    }
-
-    const auto pixmap = m_pixmap.scaled({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
-    ;
-    auto topLeft = rect().topLeft();
-    topLeft.setX(topLeft.x() - static_cast<int>(size().width() / 2));
-    topLeft.setY(topLeft.y() - static_cast<int>(size().width() / 2));
-    painter->drawPixmap(topLeft, pixmap);
 
     painter->restore();
 

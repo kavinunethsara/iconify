@@ -40,6 +40,7 @@ void ExceptionList::readConfig(KSharedConfig::Ptr config)
             configuration->setBorderSize(exception.borderSize());
         }
         configuration->setHideTitleBar(exception.hideTitleBar());
+        configuration->setHideIconBackground(exception.hideIconBackground());
 
         // append to exceptions
         _exceptions.append(configuration);
@@ -73,7 +74,7 @@ QString ExceptionList::exceptionGroupName(int index)
 void ExceptionList::writeConfig(KCoreConfigSkeleton *skeleton, KConfig *config, const QString &groupName)
 {
     // list of items to be written
-    const QStringList keys = {"Enabled", "ExceptionPattern", "ExceptionType", "HideTitleBar", "Mask", "BorderSize"};
+    const QStringList keys = {"Enabled", "ExceptionPattern", "ExceptionType", "HideTitleBar", "Mask", "BorderSize", "HideIconBackground"};
 
     // write all items
     for (auto key : keys) {
