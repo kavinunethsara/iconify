@@ -32,8 +32,10 @@
 #include <QGraphicsBlurEffect>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
+#include <QGuiApplication>
 #include <QPainter>
 #include <QPainterPath>
+#include <QScreen>
 #include <QTextStream>
 #include <QTimer>
 
@@ -250,8 +252,8 @@ bool Decoration::init()
     connect(this, &KDecoration3::Decoration::bordersChanged, this, &Decoration::updateTitleBar);
     connect(window(), &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &Decoration::updateTitleBar);
     connect(window(), &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::updateTitleBar);
-    connect(window(), &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::generateImageBackground);
-    connect(window(), &KDecoration3::DecoratedWindow::heightChanged, this, &Decoration::generateImageBackground);
+    // connect(window(), &KDecoration3::DecoratedWindow::widthChanged, this, &Decoration::generateImageBackground);
+    // connect(window(), &KDecoration3::DecoratedWindow::heightChanged, this, &Decoration::generateImageBackground);
     connect(window(), &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::updateTitleBar);
     connect(window(), &KDecoration3::DecoratedWindow::maximizedChanged, this, &Decoration::setOpaque);
 
@@ -601,20 +603,20 @@ QPixmap blurPixmap(const QPixmap &source, double radius)
 //________________________________________________________________
 void Decoration::generateImageBackground()
 {
-    if (!m_internalSettings->hideIconBackground()) {
+    if (!m_internalSettings->hideIconBackground() && m_pixmapSize.width() == 0) {
         if (!m_hasIcon) {
             m_icon = window()->icon();
             m_hasIcon = true;
         }
 
-        const auto width = size().width() > size().height() ? size().width() : size().height();
+        QScreen *screen = QGuiApplication::primaryScreen();
+        auto const size = screen->availableSize();
+        const auto width = size.width() > size.height() ? size.width() : size.height();
 
-        if (width > m_pixmapSize.width()) {
-            // Cache the image with twice the size to allow scaling
-            m_pixmap = m_icon.pixmap({static_cast<int>(width) * 4, static_cast<int>(width) * 4});
-            m_pixmapSize = {width * 2, width * 2};
-            m_pixmap = blurPixmap(m_pixmap, m_internalSettings->blurAmount());
-        }
+        // Cache the image with twice the size to allow scaling
+        m_pixmap = m_icon.pixmap({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
+        m_pixmapSize = {width * 2, width * 2};
+        m_pixmap = blurPixmap(m_pixmap, m_internalSettings->blurAmount());
     }
 }
 
@@ -638,7 +640,8 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintRegion)
     painter->setBrush(backColor); // Solid background for when icons have alpha
     painter->drawRect(rect());
 
-    if (!m_internalSettings->hideIconBackground()) {
+    if (!m_internalSettings->hideIconBackground() && !hideTitleBar()) {
+        generateImageBackground();
         const auto width = size().width() > size().height() ? size().width() : size().height();
         const auto pixmap = m_pixmap.scaled({static_cast<int>(width) * 2, static_cast<int>(width) * 2});
 
