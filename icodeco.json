@@ -2,8 +2,7 @@
     "KPlugin": {
         "Description": "Breeze window decoration modified to use window icon as background",
         "EnabledByDefault": true,
-        "Name": "IcoDeco",
-        "Id": "org.kde.icodeco",
+        "Name": "Iconify",
         "ServiceTypes": [
             "org.kde.kdecoration3"
         ]
