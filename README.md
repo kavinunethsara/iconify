@@ -53,13 +53,12 @@ sudo make install
 
 ## Uninstall
 
-- Method 1: Use your Package manager
-- Method 2: Run the uninstall script
+- Method 1: Run the uninstall script
 ```sh
 chmod +x uninstall.sh
 ./uninstall.sh
 ```
-- Method 3: or manually if previously ran the install script
+- Method 2: or manually if previously ran the install script
 ```sh
 cd build
 sudo make uninstall
