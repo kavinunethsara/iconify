@@ -5,14 +5,18 @@ A fork of Breeze window decoration for KDE, modified to use blurred window icon 
 Most code here is copies from https://invent.kde.org/plasma/breeze/-/tree/master/kdecoration
 CMakeLists code and this README was adopted from https://github.com/kupiqu/SierraBreezeEnhanced/
 
-> This is still a WIP. While it currently does work, It's extremely heavy performance wise.
-
 **Compatible with Plasma 6.3 and later only**
 
 ## Screenshots
 
 ![Iconify decoration in Light mode](images/light.png)
 ![Iconify decoration in Dark mode](images/dark.png)
+
+## Current Limitations
+
+1. Background is rendered asynchronously, so a background might have delay before it is rendered.
+1. Probably not potato-freindly. This window renders icon of each window at twice the size of the screen.
+   While this is only done once per window, it might affect performance.
 
 ## Configuration
 
