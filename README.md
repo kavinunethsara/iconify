@@ -7,7 +7,18 @@ CMakeLists code and this README was adopted from https://github.com/kupiqu/Sierr
 
 **Compatible with Plasma 6.3 and later only**
 
-# Installation
+## Screenshots
+
+![Iconify decoration in Light mode](images/light.png)
+![Iconify decoration in Dark mode](images/dark.png)
+
+## Configuration
+
+1. Configurable blur radius
+2. Per application option to enable or disable icon background
+3. Option to disable corner decorations
+
+## Installation
 
 Please note that after installing, you need to restart KWin by executing either kwin_x11 --replace or kwin_wayland --replace in krunner (depending on whether your session runs upon X11 or Wayland). Alternatively, restarting the KDE session is obviously also an option. Then, Sierra Breeze Enhanced will appear in System Settings → Application Style → Window Decorations.
 
