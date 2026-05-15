@@ -727,7 +727,7 @@ QPainterPath getRoundedRectTopOnly(const QRectF &rect, int radius)
 }
 
 //________________________________________________________________
-void drawEdgeGradient(QPainter *painter, const QColor &color, const QRectF &rect, const float radius, bool mirrored = false, const int borderWidth = 1)
+void drawEdgeGradient(QPainter *painter, const QColor &color, const QRectF &rect, const float radius, bool mirrored = false, const int borderWidth = 2)
 {
     painter->save();
 
